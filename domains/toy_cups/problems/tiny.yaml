@@ -1,0 +1,27 @@
+domain: ../domain.py
+robot: r1
+objects:
+  bot: [r1]
+  spot: [sink, bar]
+  glass: [g1, g2]
+init:
+  - free r1
+  - at r1 sink
+  - dirty g1
+  - clean g2
+arrival_window_end: 600
+chores:
+  - id: wash-g1
+    goal: [clean g1]
+    release: 0
+    due: 200
+request_kinds:
+  - kind: drink
+    object_type: patron
+    on_arrival: ["asking {req}"]
+    goal: ["served {req}"]
+    rate:
+      breaks: [0]
+      values: [0.0015]
+sim:
+  overtime: 1200

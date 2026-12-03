@@ -1,0 +1,29 @@
+domain: ../domain.py
+robot: r1
+objects:
+  bot: [r1]
+  spot: [counter, stove, table]
+  oven: [oven1]
+  dish: [tray]
+init:
+  - free r1
+  - at r1 counter
+  - oven-at oven1 stove
+  - cold oven1
+  - raw tray
+arrival_window_end: 600
+chores:
+  - id: bake-tray
+    goal: [baked tray]
+    release: 0
+    due: 300
+request_kinds:
+  - kind: call
+    object_type: guest
+    on_arrival: ["asking {req}"]
+    goal: ["served {req}"]
+    rate:
+      breaks: [0, 300]
+      values: [0.006, 0.012]
+sim:
+  overtime: 1200

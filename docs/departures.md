@@ -1,0 +1,16 @@
+# Deliberate departures from docs/formal_model.md
+
+Same format as §11 of the spec: what the model says, what this code does instead, and where.
+Clarifications of the spec that change no behavior are listed too, marked *(clarification)*.
+
+| model | this code | file |
+|---|---|---|
+| $\hat s + k@t$ has "the same world state" (Def 5.1) | *(clarification)* the request's `on_arrival` fluents join $F$; the robot, the appliances, $Q$ and the clock are unchanged | `src/iaap/model/state.py` (`SysState.with_request`) |
+| duplicate key $(F, Q)$ with $Q$ at absolute times (§8) | nodes with nothing open are keyed by $\bar s$ when the objective has no arrival pricing (c(·;∅), myopic, End-AP) or when $t \ge E$ (every $\hat\lambda$ is 0 then). Their future cost is a function of $\bar s$ alone (H1), so this is exact; without it End-AP's zero-cost continuation after the goal makes the h = 0 search infinite | `src/iaap/planning/values.py` (`DeterministicSpace.key`) |
+| dominance: $s$ dominates $s'$ if same key, $t \le t'$, $g + \int_t^{t'} D \le g'$ (§8) | default rule `"safe"`: the same test, applied only when $t'$ is $s$'s next event. The rule as written assumes $s$ can wait until any $t'$, but ω waits only until the next event (Def 2.5); on `toy_oven` IA-AP it prunes the optimal plan (J 68.05 vs 65.58). The written rule is kept as `dominance_rule="spec"` | `src/iaap/planning/values.py` (`DeterministicSpace.dominates`) |
+| dominance pays $\int D$ while waiting (§8) | *(clarification)* the waiting cost is the planner's own ĉ of an idle wait: the open tasks' lateness plus its arrival pricing ($D$ for IA-AP) | `src/iaap/planning/objective.py` (`Objective.wait_cost`) |
+| Keep-Free@$c$ prices "$c$ while on attended work" (§7) | *(clarification)* attended work is any time the robot is committed; $\hat\Delta_k = c$ then and 0 while idle. Floors shift only Δ-based prices, so Keep-Free's $c$ is not shifted | `src/iaap/planning/objective.py` (`StepCost`) |
+| floors $f_k$: best-case service cost "from the best-prepared state" (§6.4) | *(clarification)* the minimum of $\Delta^{\text{idle}}_k$ over every state reachable from the initial world with nothing open, by breadth-first search | `src/iaap/planning/delta.py` (`reachable_idle_states`, `floors`) |
+| the in-plan arrival integral, evaluated at mid-action states (§7, M8) | *(clarification, exact)* over a committed span $\Delta_k(\hat s_u) = (t' - u) + \Delta_k(\hat s_{t'})$ (replanning must finish the commitment first), so the integral has a closed form with one Δ per step; Gauss–Legendre is used for idle waits only. Both forms are tested equal | `src/iaap/planning/objective.py` |
+| exact solution of the Bellman equation (§4) | the toys are solved on a time grid $dt$ with Bernoulli arrivals $p_k = \Lambda_k(t, t+dt)$ joining at the end of the step, and at most `max_requests` arrivals per episode; the dropped probability is reported | `src/iaap/exact/vi.py` |
+| caches keyed by $\bar s$ and due times relative to $t$ (M7) | *(clarification, exact)* relative due times are clamped at 0: a task already past due costs the same to go whatever its due time (Def 5.1) | `src/iaap/planning/delta.py` (`value_key`), `src/iaap/exact/vi.py` (`vi_key`) |
