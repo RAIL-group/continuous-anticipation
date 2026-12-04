@@ -189,8 +189,14 @@ def _fire_group(fl: frozenset[Fluent], group: Sequence[GroundedEffect]) -> tuple
 
 def _fire_until(state: State, u: float) -> tuple[State, list[Happening]]:
     """Fire every pending effect with t_e <= u, in time order; the clock ends at u."""
-    fl = fluents(state)
-    q = pending(state)
+    out, happenings, _fl = _fire(state.time, fluents(state), pending(state), u)
+    return out, happenings
+
+
+def _fire(t0: float, fl: frozenset[Fluent], q: list[tuple[float, GroundedEffect]], u: float
+          ) -> tuple[State, list[Happening], frozenset[Fluent]]:
+    """``_fire_until`` on (t0, fl, q) given as Python values (q sorted as ``pending`` sorts it):
+    (state at u, happenings, F at u). Lets callers that already hold F skip reading railroad."""
     happenings: list[Happening] = []
     i = 0
     while i < len(q) and q[i][0] <= u:
@@ -201,7 +207,24 @@ def _fire_until(state: State, u: float) -> tuple[State, list[Happening]]:
         fl, added, deleted = _fire_group(fl, [e for _, e in q[i:j]])
         happenings.append((t, added, deleted))
         i = j
-    return make_state(max(u, state.time), fl, q[i:]), happenings
+    return make_state(max(u, t0), fl, q[i:]), happenings, fl
+
+
+def trace_with(state: State, fl: frozenset[Fluent], step: Action | IdleWait | Finish
+               ) -> tuple[State, list[Happening], frozenset[Fluent]]:
+    """``step_trace``, ``adv_trace`` or ``finish_trace`` for a state whose F the caller already
+    holds (CLAUDE.md rule 8): the same firing, plus F after the step."""
+    if isinstance(step, IdleWait):
+        if step.until < state.time:
+            raise WorldError(f"cannot advance back to {step.until} from {state.time}")
+        return _fire(state.time, fl, pending(state), step.until)
+    if isinstance(step, Finish):
+        return _fire(state.time, fl, pending(state), free_time(state))
+    if not is_free(fl):
+        raise WorldError("step_trace needs a free robot")
+    q = sorted([*state.upcoming_effects, *((state.time + e.time, e) for e in step.effects)],
+               key=lambda x: (x[0], effect_key(x[1])))
+    return _fire(state.time, fl, q, state.time + busy_time(step))
 
 
 def adv_trace(state: State, u: float) -> tuple[State, list[Happening]]:

@@ -10,7 +10,7 @@ import pytest
 from iaap.model.problem import Problem
 
 ROOT = Path(__file__).resolve().parents[1]
-TOY_PROBLEMS = sorted((ROOT / "domains").glob("*/problems/*.yaml"))
+TOY_PROBLEMS = sorted((ROOT / "domains").glob("toy_*/problems/*.yaml"))
 
 
 @cache

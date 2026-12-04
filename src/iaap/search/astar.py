@@ -4,6 +4,11 @@ A goal is expanded like any other node, and it also enters the open list as a *t
 with f = g + Φ. A plan is returned as optimal only when a terminal entry is popped. With an
 admissible heuristic this is exact; when the heuristic is inconsistent, a node that is reached
 more cheaply later is simply expanded again.
+
+**Lazy Φ.** If the space has ``terminal_bound(node)`` (a lower bound on Φ), a goal's terminal
+entry is first pushed with f = g + bound, and Φ itself is computed only when that entry reaches
+the front; it is then pushed again with the exact Φ. A popped exact entry still has the least f in
+the open list, so this is exact A*; Φ is evaluated only for goals that reach the front.
 """
 
 from __future__ import annotations
@@ -46,6 +51,8 @@ class SearchResult(Generic[N, A]):
     final: N | None = None
     nodes_by_key: dict[Hashable, list[tuple[N, float]]] = field(default_factory=dict)
     pruned: int = 0
+    evaluated: int = 0
+    """How many times Φ was computed."""
 
 
 def astar(
@@ -54,7 +61,11 @@ def astar(
     budget: int | None = None,
     epsilon: float = 0.0,
     keep_nodes: bool = False,
+    lifo: bool = False,
 ) -> SearchResult[N, A]:
+    """``lifo``: among entries with equal f (and kind), take the newest first. Any tie order
+    gives an optimal plan; newest-first dives through a plateau of equal f instead of sweeping it
+    breadth-first."""
     if epsilon < 0:
         # A negative weight turns zero-cost cycles that use robot time into negative cycles.
         raise ValueError("epsilon must be >= 0; reverse the tie-break in tiebreak() instead")
@@ -68,7 +79,10 @@ def astar(
     recs: list[_Rec[N, A]] = []
     groups: dict[Hashable, list[int]] = {}
     heap: list[tuple[float, int, int, int, float]] = []
-    counter = itertools.count()
+    terminal_bound = getattr(space, "terminal_bound", None)
+    pending_goals: list[tuple[float, int]] = []  # (g + bound, rec) not yet priced, for budget-outs
+    evaluated = 0
+    counter = itertools.count(0, -1) if lifo else itertools.count()
     best: tuple[float, int, float] | None = None  # (true cost, rec, Φ)
     expanded = generated = pruned = 0
 
@@ -94,12 +108,24 @@ def astar(
         h = space.heuristic(node)
         heapq.heappush(heap, (g + h, 1, next(counter), idx, 0.0))
         if space.is_goal(node):
-            phi = space.terminal_cost(node)
-            if phi < -NEG_TOL:
-                raise ValueError(f"terminal cost Φ = {phi} < 0")
-            heapq.heappush(heap, (g + phi, 0, next(counter), idx, phi))
-            if best is None or g_true + phi < best[0]:
-                best = (g_true + phi, idx, phi)
+            lb = None if terminal_bound is None else terminal_bound(node)
+            if lb is not None:
+                heapq.heappush(heap, (g + float(lb), 0, next(counter), idx, math.nan))
+                pending_goals.append((g + float(lb), idx))
+            else:
+                price(idx)
+
+    def price(idx: int) -> None:
+        """Compute Φ for a goal record and push its exact terminal entry."""
+        nonlocal best, evaluated
+        rec = recs[idx]
+        phi = space.terminal_cost(rec.node)
+        evaluated += 1
+        if phi < -NEG_TOL:
+            raise ValueError(f"terminal cost Φ = {phi} < 0")
+        heapq.heappush(heap, (rec.g + phi, 0, next(counter), idx, phi))
+        if best is None or rec.g_true + phi < best[0]:
+            best = (rec.g_true + phi, idx, phi)
 
     def result(idx: int | None, cost: float, exhausted: bool) -> SearchResult[N, A]:
         plan: list[A] | None = None
@@ -116,17 +142,23 @@ def astar(
         nodes: dict[Hashable, list[tuple[Any, float]]] = {}
         if keep_nodes:
             nodes = {k: [(recs[i].node, recs[i].g) for i in v] for k, v in groups.items()}
-        return SearchResult(plan, cost, expanded, generated, exhausted, final, nodes, pruned)
+        return SearchResult(plan, cost, expanded, generated, exhausted, final, nodes, pruned,
+                            evaluated)
 
     add(root, 0.0, 0.0, -1, None)
     while heap:
         _f, kind, _c, idx, phi = heapq.heappop(heap)
         rec = recs[idx]
         if kind == 0:
+            if math.isnan(phi):  # a lazy entry: price it now and push it back exactly
+                price(idx)
+                continue
             return result(idx, rec.g_true + phi, False)
         if not rec.alive:
             continue
         if budget is not None and expanded >= budget:
+            if best is None and pending_goals:  # no goal priced yet: price the most promising
+                price(min(pending_goals)[1])
             if best is None:
                 return result(None, math.inf, True)
             return result(best[1], best[0], True)

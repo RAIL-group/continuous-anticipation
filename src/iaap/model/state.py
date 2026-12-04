@@ -111,12 +111,7 @@ def sys_step(
     """Def 4.1: take ``step`` from ``sys``; arrivals and releases in (t, t'] join O at their
     times. Each task's C_j is the first happening after which g_j ⊆ F."""
     t0 = sys.t
-    if isinstance(step, W.IdleWait):
-        world, happenings = W.adv_trace(sys.world, step.until)
-    elif isinstance(step, W.Finish):
-        world, happenings = W.finish_trace(sys.world)
-    else:
-        world, happenings = W.step_trace(sys.world, step)
+    world, happenings, fl_after = W.trace_with(sys.world, sys.fl, step)
     t1 = world.time
     for x in arrivals:
         if not t0 < x.time <= t1:
@@ -171,10 +166,12 @@ def sys_step(
     for task, joined in open_now.values():
         cost += task_lateness(joined, t1, task.due)
     if added_all:
-        world = W.make_state(t1, W.fluents(world) | added_all, world.upcoming_effects)
+        fl_after = fl_after | added_all
+        world = W.make_state(t1, fl_after, world.upcoming_effects)
     nxt = SysState(world, frozenset(j for j, _ in open_now.values()),
                    (*sys.actions, *new_actions) if new_actions else sys.actions, sys.problem,
                    sys.extra_objects | new_objects)
+    nxt.__dict__["fl"] = fl_after  # F is already known: seed the cached property (rule 8)
     return StepResult(nxt, cost, completions, happenings)
 
 

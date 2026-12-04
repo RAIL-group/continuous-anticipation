@@ -12,7 +12,7 @@ from tests.conftest import ROOT, TOY_PROBLEMS
 from tests.test_domain_agnostic import all_domain_names
 
 
-@pytest.mark.parametrize("path", sorted((ROOT / "domains").glob("*/domain.py")), ids=str)
+@pytest.mark.parametrize("path", sorted((ROOT / "domains").glob("toy_*/domain.py")), ids=str)
 def test_domain_validates(path: Path) -> None:
     domain = Domain.load(path)
     assert len(domain.operators) <= 5

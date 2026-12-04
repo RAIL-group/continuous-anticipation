@@ -38,12 +38,22 @@ class Domain:
     path: Path | None = None
 
     @staticmethod
-    def load(path: str | Path) -> Domain:
-        """Import a domain file by path. It exports ``TYPES`` and ``OPERATORS``."""
+    def load(path: str | Path, params: Mapping[str, object] | None = None) -> Domain:
+        """Import a domain file by path. It exports ``TYPES`` and ``OPERATORS``, or a function
+        ``build(params) -> (TYPES, OPERATORS)`` for a domain whose numbers (durations, counts) a
+        problem file sets through ``domain_params``. ``params`` on a domain without ``build`` is
+        an error, so a typo cannot be silently ignored."""
         path = Path(path).resolve()
         module = _import_file(path)
-        types = dict(getattr(module, "TYPES"))
-        operators = tuple(getattr(module, "OPERATORS"))
+        build = getattr(module, "build", None)
+        if build is not None:
+            types_raw, ops_raw = build(dict(params or {}))
+        elif params:
+            raise DomainError(f"{path.name} takes no domain_params (it has no build function)")
+        else:
+            types_raw, ops_raw = getattr(module, "TYPES"), getattr(module, "OPERATORS")
+        types = dict(types_raw)
+        operators = tuple(ops_raw)
         domain = Domain(types, operators, path)
         domain.validate()
         return domain

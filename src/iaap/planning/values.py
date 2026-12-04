@@ -54,6 +54,9 @@ class DeterministicSpace:
     arrival pricing: c(·;∅), myopic, End-AP). Goal nodes are then merged on the untimed key s̄:
     their whole future is a function of s̄ under H1 (§2.4), so this is exact, not a dominance
     argument. Without it, End-AP's free continuation after the goal is an infinite space."""
+    end_bound: EndTermFn | None = None
+    """A lower bound on ``end_term``. When set, A* prices goals lazily (Φ only for goals that
+    reach the front of the open list); the result is unchanged."""
     stats: dict[str, int] = field(default_factory=lambda: {"dominated": 0})
 
     def key(self, n: SysState) -> Hashable:
@@ -91,6 +94,10 @@ class DeterministicSpace:
     def terminal_cost(self, n: SysState) -> float:
         return 0.0 if self.end_term is None else self.end_term(n)
 
+    def terminal_bound(self, n: SysState) -> float | None:
+        """A lower bound on Φ(n) for lazy pricing, or None to price n now."""
+        return None if self.end_bound is None else self.end_bound(n)
+
     def heuristic(self, n: SysState) -> float:
         return 0.0 if self.h is None else self.h(n)
 
@@ -116,9 +123,11 @@ class DeterministicSpace:
         return False
 
 
-def search(space: DeterministicSpace, budget: int | None = DEFAULT_BUDGET, epsilon: float = 0.0
-           ) -> SearchResult[SysState, W.Step]:
-    return astar(space, space.root, budget=budget, epsilon=epsilon)
+def search(space: DeterministicSpace, budget: int | None = DEFAULT_BUDGET, epsilon: float = 0.0,
+           lifo: bool = True) -> SearchResult[SysState, W.Step]:
+    """A* on ``space``; ties in f go to the newest node (``lifo``), which leaves the value
+    unchanged and dives through zero-cost plateaus instead of sweeping them."""
+    return astar(space, space.root, budget=budget, epsilon=epsilon, lifo=lifo)
 
 
 def plan_value(sys: SysState, plan: Sequence[W.Step]) -> float:

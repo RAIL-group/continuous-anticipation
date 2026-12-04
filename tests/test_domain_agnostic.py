@@ -71,9 +71,13 @@ def _effect_fluent_names(effect: object) -> Iterator[str]:
 
 def domain_names(module: ModuleType) -> set[str]:
     """Types, operator names, parameter types and predicate names declared by one domain."""
-    found: set[str] = set(getattr(module, "TYPES", {}))
-    found |= {parent for parent in getattr(module, "TYPES", {}).values() if parent}
-    for op in getattr(module, "OPERATORS", []):
+    types, operators = getattr(module, "TYPES", {}), getattr(module, "OPERATORS", [])
+    build = getattr(module, "build", None)
+    if build is not None:  # a domain parameterized by domain_params: its default build
+        types, operators = build({})
+    found: set[str] = set(types)
+    found |= {parent for parent in types.values() if parent}
+    for op in operators:
         found.add(op.name)
         found |= {typ for _var, typ in op.parameters}
         found |= {f.name for f in op.preconditions}

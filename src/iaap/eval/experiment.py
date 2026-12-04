@@ -15,7 +15,17 @@ from pathlib import Path
 
 from ..exact.vi import PiStar, solve
 from ..model.problem import Problem
-from ..planning.planners import HindsightOracle, PlannerConfig, end_ap, ia_ap, keep_free, myopic
+from ..planning.values import DEFAULT_BUDGET
+from ..planning.planners import (
+    DEFAULT_EPSILON,
+    GoalCap,
+    HindsightOracle,
+    PlannerConfig,
+    end_ap,
+    ia_ap,
+    keep_free,
+    myopic,
+)
 from ..sim.runner import PlannerLike, run_episode
 from ..sim.worlds import World
 
@@ -32,6 +42,15 @@ class Job:
     true_rate_scale: float = 1.0
     keep_free_c: float = 1.0
     pi_star_dt: float = 10.0
+    budget: int | None = DEFAULT_BUDGET
+    """Node expansions per search; running out is counted in ``Row.exhaustions`` (§8)."""
+    goal_cap: bool = False
+    """§11's approximation of D4 (``GoalCap`` with its defaults)."""
+    lifo: bool = False
+    """Newest-first ties in the plan search (J unchanged; may pick another equal-J plan)."""
+    epsilon: float = DEFAULT_EPSILON
+    """Weight of the §5 robot-time tie-break. 0 turns it off; the plan's cost does not depend on
+    it (§5), but on a large zero-cost plateau the tie-break makes A* search the whole plateau."""
 
 
 @dataclass
@@ -72,9 +91,12 @@ def world_for(job: Job) -> World:
 
 def planner_for(job: Job, world: World) -> PlannerLike:
     p = _problem(job.problem)
-    cfg = PlannerConfig(p, use_heuristic=True, dominance=True)
+    cfg = PlannerConfig(p, use_heuristic=True, dominance=True, epsilon=job.epsilon,
+                        budget=job.budget, goal_cap=GoalCap() if job.goal_cap else None,
+                        lifo=job.lifo)
     if job.planner == "oracle":
-        return HindsightOracle(world.arrivals, [c for c in p.chores if c.release > 0], world.actual)
+        return HindsightOracle(world.arrivals, [c for c in p.chores if c.release > 0], world.actual,
+                               budget=job.budget, epsilon=job.epsilon)
     if job.planner == "myopic":
         return myopic(cfg)
     if job.planner == "end-ap":
@@ -138,11 +160,21 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--noise", type=float, default=0.0)
     ap.add_argument("--rate-scale", type=float, default=1.0)
     ap.add_argument("--mode", default="every_epoch")
+    ap.add_argument("--epsilon", type=float, default=DEFAULT_EPSILON,
+                    help="§5 robot-time tie-break weight; 0 turns it off")
+    ap.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
+                    help="node expansions per search; budget-outs are reported per planner")
+    ap.add_argument("--goal-cap", action="store_true",
+                    help="plan for requests plus at most 3 chores due within 45 min (§11, D4)")
+    ap.add_argument("--lifo", action="store_true",
+                    help="newest-first ties in the plan search (same J; much faster with --epsilon 0)")
     ap.add_argument("--out", default="results")
     a = ap.parse_args(argv)
     rows = experiment(a.problem, a.planners.split(","), range(a.seeds),
                       range(100_000, 100_000 + a.tune_seeds), [float(x) for x in a.cs.split(",")],
-                      a.workers, duration_noise=a.noise, true_rate_scale=a.rate_scale, mode=a.mode)
+                      a.workers, duration_noise=a.noise, true_rate_scale=a.rate_scale, mode=a.mode,
+                      epsilon=a.epsilon, budget=a.budget, goal_cap=a.goal_cap,
+                      lifo=a.lifo)
     write_report(rows, Path(a.out))
 
 

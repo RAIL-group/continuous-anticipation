@@ -12,7 +12,7 @@ hindsight oracle.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from railroad.core import Action
@@ -30,6 +30,23 @@ from .values import DEFAULT_BUDGET, DeterministicSpace
 
 DEFAULT_EPSILON = 1e-6
 """Weight of the robot-time tie-break (§5)."""
+
+
+@dataclass(frozen=True)
+class GoalCap:
+    """The §11 approximation of D4: plan for every open request but at most ``max_chores``
+    chores, those due within ``window`` seconds, nearest due first (the nearest one alone if none
+    is due that soon, so that the robot is never idle while a chore is open). If that search runs
+    out of budget, it is retried with the nearest chore alone. Chores left out are still open at
+    the plan's end, which the after-plan term ignores (D4, §6.3). Off unless configured."""
+
+    max_chores: int = 3
+    window: float = 2700.0
+
+    def chores(self, sys: SysState) -> list:
+        open_chores = sorted((j for j in sys.open_tasks if j.kind is None), key=lambda j: (j.due, j.id))
+        near = [j for j in open_chores if j.due <= sys.t + self.window][: self.max_chores]
+        return near or open_chores[:1]
 
 
 @dataclass
@@ -53,10 +70,20 @@ class Planner:
     dominance: bool = False
     """Idle-slack dominance (§8; M12)."""
     dominance_rule: str = "safe"
+    end_bound: Callable[[SysState, float], float] | None = None
+    """A lower bound on Φ(goal, t_i): goals are then priced lazily (§8; exact)."""
+    goal_cap: GoalCap | None = None
+    """Plan for a subset of the open tasks (§11, D4). None: every open task, as the spec says."""
+    prepare: Callable[[SysState], None] | None = None
+    """Called with the decision state before searching (builds per-root heuristic data)."""
+    lifo: bool = False
+    """Ties in f go to the newest node. J is unchanged; among equal-J plans another may be
+    chosen, so this is off by default for the plan search (nested V*_∅ searches always use it)."""
 
     def space(self, sys: SysState) -> DeterministicSpace:
         t_i = sys.t
         h = self.heuristic
+        eb = self.end_bound
         return DeterministicSpace(
             sys,
             step_cost=self.objective.step_cost,
@@ -65,13 +92,31 @@ class Planner:
             wait_cost=self.objective.wait_cost if self.dominance else None,
             invariant_after_goal=self.objective.step_cost.pricing == "none",
             dominance_rule=self.dominance_rule,
+            end_bound=None if eb is None else (lambda n: eb(n, t_i)),
         )
 
     def plan(self, sys: SysState) -> PlanResult:
+        if self.prepare is not None:
+            self.prepare(sys)
+        if self.goal_cap is None:
+            return self._search(sys)
+        requests = [j for j in sys.open_tasks if j.kind is not None]
+        chores = self.goal_cap.chores(sys)
+        n_chores = sum(1 for j in sys.open_tasks if j.kind is None)
+        result = self._search(replace(sys, open_tasks=frozenset(requests + chores)))
+        result.stats.update(capped_out=n_chores - len(chores), retried=False)
+        if result.exhausted and len(chores) > 1:
+            retry = self._search(replace(sys, open_tasks=frozenset(requests + chores[:1])))
+            retry.stats.update(capped_out=n_chores - 1, retried=True,
+                               first_expanded=result.stats["expanded"])
+            result = retry
+        return result
+
+    def _search(self, sys: SysState) -> PlanResult:
         space = self.space(sys)
-        res = astar(space, sys, budget=self.budget, epsilon=self.epsilon)
+        res = astar(space, sys, budget=self.budget, epsilon=self.epsilon, lifo=self.lifo)
         stats = {"expanded": res.expanded, "generated": res.generated, "pruned": res.pruned,
-                 "dominated": space.stats["dominated"]}
+                 "dominated": space.stats["dominated"], "phi_evaluated": res.evaluated}
         return PlanResult(list(res.plan or []), res.cost, res.exhausted, stats)
 
 
@@ -90,6 +135,10 @@ class PlannerConfig:
     epsilon: float = DEFAULT_EPSILON
     use_heuristic: bool = False
     """The model-derived admissible heuristic of §8, in the plan search and in nested V*_∅."""
+    goal_cap: GoalCap | None = None
+    """§11's approximation of D4 (see ``GoalCap``); None plans for every open task."""
+    lifo: bool = False
+    """Newest-first tie order in the plan search (``Planner.lifo``)."""
     dominance: bool = False
     """Idle-slack dominance (§8)."""
     dominance_rule: str = "safe"
@@ -116,11 +165,15 @@ class PlannerConfig:
         f = self.floors
         step = StepCost(pricing, self.rates, self.estimator, f, c, self.gl_points, self.midaction)
         term = EndTerm(end, self.rates, self.estimator, f)
-        h = None
+        h = eb = prep = None
         if self.use_heuristic:
-            h = ModelHeuristic(self.problem, self.rates, f).for_objective(pricing, end, c)
+            mh = ModelHeuristic(self.problem, self.rates, f)
+            h = mh.for_objective(pricing, end, c, self.epsilon)
+            eb = mh.end_bound(end)
+            if pricing == "delta" or end != "none":
+                prep = mh.prepare
         return Planner(name, Objective(step, term), self.budget, self.epsilon, h, self.dominance,
-                       self.dominance_rule)
+                       self.dominance_rule, eb, self.goal_cap, prep, self.lifo)
 
 
 def myopic(cfg: PlannerConfig) -> Planner:

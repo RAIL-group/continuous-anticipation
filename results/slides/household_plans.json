@@ -1,0 +1,491 @@
+{
+ "kinds": [
+  "water-seat",
+  "water-table"
+ ],
+ "plans": {
+  "griddle": {
+   "segments": [
+    {
+     "step": "mix r1",
+     "t0": 0.0,
+     "t1": 120.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "griddle r1",
+     "t0": 120.0,
+     "t1": 600.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "plate r1",
+     "t0": 600.0,
+     "t1": 630.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 67.0,
+      "water-table": 54.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 counter table",
+     "t0": 630.0,
+     "t1": 638.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 67.0,
+      "water-table": 54.0
+     },
+     "d_end": {
+      "water-seat": 59.0,
+      "water-table": 46.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "serve-pancakes r1",
+     "t0": 638.0,
+     "t1": 648.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 59.0,
+      "water-table": 46.0
+     },
+     "d_end": {
+      "water-seat": 49.0,
+      "water-table": 36.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 table counter",
+     "t0": 648.0,
+     "t1": 656.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 49.0,
+      "water-table": 36.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "wash-dishes r1",
+     "t0": 656.0,
+     "t1": 1136.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    }
+   ],
+   "J": {
+    "myopic": 0.0,
+    "end-ap": 120.7224,
+    "ia-ap": 353.193696
+   },
+   "components": {
+    "lateness": 0.0,
+    "in_plan": 270.56592,
+    "phi_ia": 82.62777599999998,
+    "phi_end": 120.7224,
+    "T_p": 1136.0
+   }
+  },
+  "glasses+griddle": {
+   "segments": [
+    {
+     "step": "fill-glass-2 r1",
+     "t0": 0.0,
+     "t1": 15.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 26.0,
+      "water-table": 13.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 counter seat",
+     "t0": 15.0,
+     "t1": 36.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 26.0,
+      "water-table": 13.0
+     },
+     "d_end": {
+      "water-seat": 5.0,
+      "water-table": 20.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "set-glass r1 seat",
+     "t0": 36.0,
+     "t1": 41.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 5.0,
+      "water-table": 20.0
+     },
+     "d_end": {
+      "water-seat": 3.0,
+      "water-table": 49.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 seat counter",
+     "t0": 41.0,
+     "t1": 62.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 3.0,
+      "water-table": 49.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "mix r1",
+     "t0": 62.0,
+     "t1": 182.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "griddle r1",
+     "t0": 182.0,
+     "t1": 662.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "plate r1",
+     "t0": 662.0,
+     "t1": 692.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 54.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 counter table",
+     "t0": 692.0,
+     "t1": 700.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 54.0
+     },
+     "d_end": {
+      "water-seat": 18.0,
+      "water-table": 46.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "serve-pancakes r1",
+     "t0": 700.0,
+     "t1": 710.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 18.0,
+      "water-table": 46.0
+     },
+     "d_end": {
+      "water-seat": 18.0,
+      "water-table": 36.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 table counter",
+     "t0": 710.0,
+     "t1": 718.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 18.0,
+      "water-table": 36.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "wash-dishes r1",
+     "t0": 718.0,
+     "t1": 1198.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "fill-glass-1 r1",
+     "t0": 1198.0,
+     "t1": 1213.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 24.0,
+      "water-table": 13.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "move r1 counter table",
+     "t0": 1213.0,
+     "t1": 1221.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 24.0,
+      "water-table": 13.0
+     },
+     "d_end": {
+      "water-seat": 18.0,
+      "water-table": 5.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "set-glass r1 table",
+     "t0": 1221.0,
+     "t1": 1226.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 18.0,
+      "water-table": 5.0
+     },
+     "d_end": {
+      "water-seat": 18.0,
+      "water-table": 3.0
+     },
+     "lateness": 0.0
+    }
+   ],
+   "J": {
+    "myopic": 0.0,
+    "end-ap": 36.741600000000005,
+    "ia-ap": 287.1783719999999
+   },
+   "components": {
+    "lateness": 0.0,
+    "in_plan": 262.9493279999999,
+    "phi_ia": 24.229044000000002,
+    "phi_end": 36.741600000000005,
+    "T_p": 1226.0
+   }
+  },
+  "oven": {
+   "segments": [
+    {
+     "step": "preheat r1",
+     "t0": 0.0,
+     "t1": 10.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "mix r1",
+     "t0": 10.0,
+     "t1": 130.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "wash-dishes r1",
+     "t0": 130.0,
+     "t1": 610.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 41.0,
+      "water-table": 28.0
+     },
+     "d_end": {
+      "water-seat": 103.0,
+      "water-table": 64.0
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "load-oven r1",
+     "t0": 610.0,
+     "t1": 620.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 103.0,
+      "water-table": 64.0
+     },
+     "d_end": {
+      "water-seat": NaN,
+      "water-table": NaN
+     },
+     "lateness": 0.0
+    },
+    {
+     "step": "(wait until 1510)",
+     "t0": 620.0,
+     "t1": 1510.0,
+     "idle": true,
+     "d_start": {
+      "water-seat": NaN,
+      "water-table": NaN
+     },
+     "d_end": {
+      "water-seat": 97.0,
+      "water-table": 64.0
+     },
+     "lateness": 610.0
+    },
+    {
+     "step": "plate r1",
+     "t0": 1510.0,
+     "t1": 1540.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 97.0,
+      "water-table": 64.0
+     },
+     "d_end": {
+      "water-seat": 67.0,
+      "water-table": 54.0
+     },
+     "lateness": 30.0
+    },
+    {
+     "step": "move r1 counter table",
+     "t0": 1540.0,
+     "t1": 1548.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 67.0,
+      "water-table": 54.0
+     },
+     "d_end": {
+      "water-seat": 59.0,
+      "water-table": 46.0
+     },
+     "lateness": 8.0
+    },
+    {
+     "step": "serve-pancakes r1",
+     "t0": 1548.0,
+     "t1": 1558.0,
+     "idle": false,
+     "d_start": {
+      "water-seat": 59.0,
+      "water-table": 46.0
+     },
+     "d_end": {
+      "water-seat": 49.0,
+      "water-table": 36.0
+     },
+     "lateness": 10.0
+    }
+   ],
+   "J": {
+    "myopic": 658.0,
+    "end-ap": 806.716,
+    "ia-ap": NaN
+   },
+   "components": {
+    "lateness": 658.0,
+    "in_plan": NaN,
+    "phi_ia": 84.35502,
+    "phi_end": 148.716,
+    "T_p": 1558.0
+   }
+  }
+ }
+}

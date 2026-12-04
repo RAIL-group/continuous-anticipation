@@ -115,3 +115,29 @@ def test_next_event_and_free_time() -> None:
     assert W.next_event_time(State(0.0, {F("free r1")})) is None
     with pytest.raises(W.WorldError):
         W.idle_wait(s, 40.0)
+
+
+@pytest.mark.parametrize("problem", PROBLEMS, ids=IDS)
+def test_trace_with_matches_the_traces_and_railroad(problem: Problem) -> None:
+    """trace_with (F passed in) gives the same state, happenings and F as the plain traces."""
+    from iaap.model.state import SysState, sys_step
+
+    s = SysState.initial(problem)
+    for _ in range(12):
+        steps: list[W.Step] = list(W.applicable(s.world, s.actions, s.fl)) if s.free else [W.Finish()]
+        nxt = W.next_event_time(s.world, [problem.E])
+        if s.free and nxt is not None:
+            steps.append(W.IdleWait(nxt))
+        for step in steps:
+            world, hap, fl = W.trace_with(s.world, s.fl, step)
+            if isinstance(step, W.IdleWait):
+                ref, ref_hap = W.adv_trace(s.world, step.until)
+            elif isinstance(step, W.Finish):
+                ref, ref_hap = W.finish_trace(s.world)
+            else:
+                ref, ref_hap = W.step_trace(s.world, step)
+            assert W.dup_key(world) == W.dup_key(ref) and world.time == ref.time
+            assert hap == ref_hap and fl == W.fluents(ref)
+            child = sys_step(s, step).sys
+            assert child.fl == W.fluents(child.world)
+        s = sys_step(s, steps[0]).sys

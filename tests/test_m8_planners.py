@@ -158,3 +158,22 @@ def test_ia_ap_prepares_when_idle() -> None:
     res = ia_ap(cfg).plan(root)
     assert [s.name for s in res.plan if isinstance(s, Action)][-1].startswith("pour")
     assert myopic(cfg).plan(root).plan == []
+
+
+def test_goal_cap_plans_for_requests_and_near_chores() -> None:
+    """§11's cap (off by default): requests always, chores only if due within the window."""
+    from dataclasses import replace
+
+    from iaap.planning.planners import GoalCap
+
+    p = load("toy_cups", "tiny")
+    root = SysState.initial(p).arrive("drink", "drink-0")
+    far = replace(root, open_tasks=frozenset(
+        replace(j, due=j.due + 10_000) if j.kind is None else j for j in root.open_tasks))
+    cap = GoalCap(max_chores=3, window=600.0)
+    assert {j.kind for j in cap.chores(far)} == {None}  # the nearest chore alone, none in window
+    assert len(cap.chores(far)) == 1
+    planned = myopic(PlannerConfig(p, use_heuristic=True, goal_cap=cap)).plan(root)
+    plain = myopic(PlannerConfig(p, use_heuristic=True)).plan(root)
+    assert planned.J == pytest.approx(plain.J)  # one chore in the window: the same problem
+    assert planned.stats["capped_out"] == 0 and planned.stats["retried"] is False

@@ -113,3 +113,21 @@ def test_6_deletes_apply_before_adds_within_one_effect() -> None:
     for start in ({ROBOT_FREE}, {ROBOT_FREE, F("p")}):
         s, _ = transition(State(0.0, start), a)[0]
         assert F("p") in s.fluents
+
+
+def test_second_free_agent_stalls_the_clock() -> None:
+    """Checked for the household's 'person as a second agent' proposal: railroad advances time
+    only until *some* agent is free. With a person p1 who is free and has nothing to do, a
+    transition after the robot starts a 480 s action stays at t = 0 instead of reaching the
+    robot's next event, and so does transition(s, None). The framework reads any ``free`` fluent
+    as the robot's (Def 2.1), so a second agent is outside the model as specified."""
+    griddle = Action(
+        {ROBOT_FREE},
+        [GroundedEffect(0.0, {ROBOT_BUSY}), GroundedEffect(480.0, {ROBOT_FREE, F("cooked")})],
+        name="griddle",
+    )
+    s0 = State(0.0, {ROBOT_FREE, F("free p1")})
+    (s1, _p), = transition(s0, griddle)
+    assert s1.time == 0.0
+    (s2, _p), = transition(s1, None)
+    assert s2.time == 0.0 and names(s2.fluents) == ["(free p1)"]

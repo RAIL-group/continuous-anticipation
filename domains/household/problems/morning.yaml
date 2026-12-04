@@ -1,0 +1,46 @@
+# 7:00 is t = 0. Times in seconds. Every duration and the number of cups can be overridden
+# under domain_params (defaults and which ones are assumed: ../domain.py, DEFAULTS).
+domain: ../domain.py
+domain_params: {}
+robot: r1
+objects:
+  bot: [r1]
+  spot: [counter, table, seat]
+init:
+  - free r1
+  - at r1 counter
+  - hands-empty r1
+  - serving-spot table
+  - serving-spot seat
+  - batter-unmixed
+  - oven-cold
+  - dishes-dirty
+  - dw-open
+  - clean-cups-2
+  - dirty-cups-2
+  - dw-cups-0
+arrival_window_end: 3600 # requests can arrive 7:00-8:00
+chores:
+  - id: pancakes
+    goal: [pancakes-served]
+    release: 0
+    due: 900 # 7:15
+  - id: dishes
+    goal: [dishes-clean]
+    release: 0
+    due: 3600 # 8:00
+# Water: a Poisson process (Def 3.1) at 3.5 per hour in all (the middle of "3-4 an hour"),
+# split evenly between the seat and the table. 3.5 / 3600 / 2 = 0.000486 per second each.
+request_kinds:
+  - kind: water-seat
+    object_type: thirst
+    on_arrival: ["wants-water {req}", "req-at {req} seat"]
+    goal: ["water-served {req}"]
+    rate: {breaks: [0], values: [0.000486]}
+  - kind: water-table
+    object_type: thirst
+    on_arrival: ["wants-water {req}", "req-at {req} table"]
+    goal: ["water-served {req}"]
+    rate: {breaks: [0], values: [0.000486]}
+sim:
+  overtime: 1200

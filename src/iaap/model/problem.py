@@ -46,7 +46,7 @@ class Problem:
     def load(yaml_path: str | Path) -> Problem:
         yaml_path = Path(yaml_path).resolve()
         data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
-        domain = Domain.load((yaml_path.parent / data["domain"]).resolve())
+        domain = Domain.load((yaml_path.parent / data["domain"]).resolve(), data.get("domain_params"))
         objects = {str(t): tuple(str(o) for o in names) for t, names in data["objects"].items()}
         E = float(data["arrival_window_end"])
         kinds = tuple(
